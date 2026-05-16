@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>카페 레시피 매뉴얼</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=Noto+Sans+KR:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #1a1208;
+    --surface: #231a0e;
+    --card: #2d2010;
+    --card-hover: #3a2a14;
+    --gold: #c9a84c;
+    --gold-light: #e8c87a;
+    --cream: #f5ead8;
+    --muted: #8a7560;
+    --accent-hot: #d4623a;
+    --accent-cold: #5a90c8;
+    --accent-smoothie: #7ab648;
+    --accent-tea: #9c6bbf;
+    --popup-bg: rgba(10, 7, 3, 0.88);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Noto Sans KR', sans-serif;
+    background: var(--bg);
+    color: var(--cream);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── Header ── */
+  header {
+    text-align: center;
+    padding: 48px 24px 32px;
+    position: relative;
+  }
+  header::after {
+    content: '';
+    display: block;
+    width: 80px;
+    height: 2px;
+    background: var(--gold);
+    margin: 20px auto 0;
+  }
+  .header-label {
+    font-size: 11px;
+    letter-spacing: 6px;
+    color: var(--gold);
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+  header h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(28px, 5vw, 48px);
+    font-weight: 700;
+    color: var(--cream);
+    line-height: 1.1;
+  }
+  header p {
+    margin-top: 10px;
+    font-size: 13px;
+    color: var(--muted);
+    letter-spacing: 1px;
+  }
+
+  /* ── Category Tabs ── */
+  .tabs {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    padding: 24px 16px 0;
+    flex-wrap: wrap;
+  }
+  .tab {
+    padding: 8px 20px;
+    border-radius: 40px;
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 1px;
+    cursor: pointer;
+    border: 1px solid transparent;
+    transition: all 0.25s;
+    background: var(--card);
+    color: var(--muted);
+  }
+  .tab:hover { border-color: var(--gold); color: var(--gold); }
+  .tab.active { background: var(--gold); color: var(--bg); border-color: var(--gold); font-weight: 700; }
+
+  /* ── Grid ── */
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 16px;
+    padding: 28px 24px 60px;
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+
+  .card {
+    background: var(--card);
+    border-radius: 16px;
+    padding: 24px 20px 20px;
+    cursor: pointer;
+    transition: transform 0.2s, background 0.2s, box-shadow 0.2s;
+    border: 1px solid rgba(201,168,76,0.08);
+    position: relative;
+    overflow: hidden;
+  }
+  .card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    border-radius: 16px 16px 0 0;
+  }
+  .card.hot::before   { background: var(--accent-hot); }
+  .card.cold::before  { background: var(--accent-cold); }
+  .card.tea::before   { background: var(--accent-tea); }
+  .card.smoothie::before { background: var(--accent-smoothie); }
+
+  .card:hover {
+    background: var(--card-hover);
+    transform: translateY(-4px);
+    box-shadow: 0 12px 32px rgba(0,0,0,0.5);
+  }
+
+  .card-emoji { font-size: 36px; margin-bottom: 12px; display: block; }
+  .card-name {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--cream);
+    margin-bottom: 6px;
+    line-height: 1.3;
+  }
+  .card-desc {
+    font-size: 11px;
+    color: var(--muted);
+    line-height: 1.6;
+  }
+  .card-tag {
+    display: inline-block;
+    margin-top: 12px;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+  .card.hot .card-tag   { background: rgba(212,98,58,0.2); color: var(--accent-hot); }
+  .card.cold .card-tag  { background: rgba(90,144,200,0.2); color: var(--accent-cold); }
+  .card.tea .card-tag   { background: rgba(156,107,191,0.2); color: var(--accent-tea); }
+  .card.smoothie .card-tag { background: rgba(122,182,72,0.2); color: var(--accent-smoothie); }
+
+  /* ── Popup Overlay ── */
+  .overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: var(--popup-bg);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    backdrop-filter: blur(6px);
+  }
+  .overlay.show { display: flex; animation: fadeIn 0.2s ease; }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+  .popup {
+    background: var(--surface);
+    border-radius: 20px;
+    width: 100%;
+    max-width: 540px;
+    max-height: 88vh;
+    overflow-y: auto;
+    border: 1px solid rgba(201,168,76,0.2);
+    box-shadow: 0 24px 80px rgba(0,0,0,0.7);
+    animation: slideUp 0.25s ease;
+    position: relative;
+  }
+  @keyframes slideUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+  .popup-header {
+    padding: 28px 28px 20px;
+    border-bottom: 1px solid rgba(201,168,76,0.12);
+    border-radius: 20px 20px 0 0;
+  }
+  .popup-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .popup-emoji { font-size: 44px; line-height: 1; }
+  .close-btn {
+    width: 44px; height: 44px;
+    border-radius: 50%;
+    background: rgba(40,28,12,0.9);
+    border: 1px solid rgba(201,168,76,0.35);
+    color: var(--cream);
+    font-size: 18px;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: background 0.2s, color 0.2s;
+    position: absolute;
+    top: 20px;
+    right: 20px;
+    z-index: 200;
+    backdrop-filter: blur(6px);
+    flex-shrink: 0;
+  }
+  .close-btn:hover { background: rgba(201,168,76,0.2); color: var(--gold); }
+  .popup-name {
+    font-family: 'Playfair Display', serif;
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--cream);
+    margin: 10px 0 4px;
+    line-height: 1.2;
+  }
+  .popup-subdesc { font-size: 12px; color: var(--muted); }
+
+  .popup-body { padding: 24px 28px 32px; }
+
+  .section-title {
+    font-size: 10px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 14px;
+    font-weight: 700;
+  }
+
+  /* Ingredients */
+  .ingredients { margin-bottom: 28px; }
+  .ingredient-list { list-style: none; }
+  .ingredient-list li {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding: 9px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+    font-size: 19px;
+  }
+  .ingredient-list li:last-child { border-bottom: none; }
+  .ing-name { color: var(--cream); }
+  .ing-amount { color: var(--gold-light); font-weight: 500; font-size: 19px; }
+
+  /* Steps */
+  .steps { margin-bottom: 28px; }
+  .step {
+    display: flex;
+    gap: 14px;
+    margin-bottom: 16px;
+    align-items: flex-start;
+  }
+  .step-num {
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    background: var(--gold);
+    color: var(--bg);
+    font-size: 14px;
+    font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+  .step-text { font-size: 19px; color: var(--cream); line-height: 1.7; }
+
+  /* Tips */
+  .tip-box {
+    background: rgba(201,168,76,0.07);
+    border: 1px solid rgba(201,168,76,0.2);
+    border-radius: 12px;
+    padding: 14px 16px;
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.7;
+  }
+  .tip-box strong { color: var(--gold); }
+
+  /* Hidden by category filter */
+  .card.hidden { display: none; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-label">Staff Recipe Manual</div>
+  <h1>카페 레시피 매뉴얼</h1>
+  <p>음료를 선택하면 레시피가 표시됩니다</p>
+</header>
+
+<div class="tabs">
+  <div class="tab active" onclick="filterCategory('all')">전체</div>
+  <div class="tab" onclick="filterCategory('hot')">☕ 핫음료</div>
+  <div class="tab" onclick="filterCategory('cold')">🧊 아이스</div>
+  <div class="tab" onclick="filterCategory('tea')">🍵 티·에이드</div>
+  <div class="tab" onclick="filterCategory('smoothie')">🥤 스무디</div>
+</div>
+
+<div class="grid" id="grid"></div>
+
+<!-- Popup -->
+<div class="overlay" id="overlay" onclick="closePopup(event)">
+  <button class="close-btn" onclick="closePopup()">✕</button>
+  <div class="popup" id="popup">
+    <div class="popup-header">
+      <div class="popup-top">
+        <span class="popup-emoji" id="p-emoji"></span>
+      </div>
+      <div class="popup-name" id="p-name"></div>
+      <div class="popup-subdesc" id="p-desc"></div>
+    </div>
+    <div class="popup-body">
+      <div class="ingredients">
+        <div class="section-title">재료</div>
+        <ul class="ingredient-list" id="p-ingredients"></ul>
+      </div>
+      <div class="steps">
+        <div class="section-title">만드는 순서</div>
+        <div id="p-steps"></div>
+      </div>
+      <div>
+        <div class="section-title">팁</div>
+        <div class="tip-box" id="p-tip"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const recipes = [
+  {
+    id: 1, category: 'hot', emoji: '☕', name: '아메리카노',
+    desc: '진한 에스프레소에 뜨거운 물',
+    ingredients: [
+      { name: '에스프레소', amount: '2샷 (40ml)' },
+      { name: '정수 (뜨거운 물)', amount: '180ml' },
+    ],
+    steps: [
+      '컵에 뜨거운 물 180ml를 먼저 붓습니다.',
+      '에스프레소 머신에서 2샷을 추출합니다.',
+      '물 위에 에스프레소를 천천히 붓습니다.',
+      '크레마가 위에 떠 있도록 제공합니다.',
+    ],
+    tip: '<strong>온도 체크:</strong> 물은 90°C 이상 유지. 에스프레소는 추출 후 10초 이내 물에 합칩니다.'
+  },
+  {
+    id: 2, category: 'hot', emoji: '🥛', name: '카페라떼',
+    desc: '에스프레소와 스팀 밀크의 조화',
+    ingredients: [
+      { name: '에스프레소', amount: '2샷 (40ml)' },
+      { name: '우유', amount: '200ml' },
+    ],
+    steps: [
+      '에스프레소 2샷을 추출합니다.',
+      '우유를 스팀 피처에 넣고 65°C까지 스티밍합니다.',
+      '컵에 에스프레소를 담고 스팀 밀크를 붓습니다.',
+      '원하면 라떼아트를 그려 마무리합니다.',
+    ],
+    tip: '<strong>스티밍 팁:</strong> 노즐을 우유 표면 직하 1~2cm에 위치. 소용돌이가 생기도록 각도를 조절하세요.'
+  },
+  {
+    id: 3, category: 'hot', emoji: '🍫', name: '카페모카',
+    desc: '에스프레소 + 초콜릿 + 스팀 밀크',
+    ingredients: [
+      { name: '에스프레소', amount: '2샷 (40ml)' },
+      { name: '초콜릿 소스', amount: '20ml' },
+      { name: '우유', amount: '180ml' },
+      { name: '휘핑크림', amount: '적당량' },
+    ],
+    steps: [
+      '컵 바닥에 초콜릿 소스를 펌프 2회 넣습니다.',
+      '에스프레소 2샷을 추출하여 초콜릿과 잘 섞어줍니다.',
+      '우유를 65°C로 스티밍하여 붓습니다.',
+      '위에 휘핑크림을 올리고 초콜릿 소스로 드리즐합니다.',
+    ],
+    tip: '<strong>초콜릿 먼저:</strong> 에스프레소가 뜨거울 때 초콜릿을 섞어야 잘 녹습니다.'
+  },
+  {
+    id: 4, category: 'hot', emoji: '🌿', name: '그린티 라떼',
+    desc: '말차 파우더와 부드러운 스팀 밀크',
+    ingredients: [
+      { name: '말차 파우더', amount: '8g (2 티스푼)' },
+      { name: '뜨거운 물', amount: '30ml' },
+      { name: '우유', amount: '200ml' },
+      { name: '시럽', amount: '15ml (취향껏)' },
+    ],
+    steps: [
+      '말차 파우더를 뜨거운 물 30ml에 덩어리 없이 잘 개어줍니다.',
+      '우유를 65°C로 스티밍합니다.',
+      '컵에 말차 페이스트를 넣고 스팀 밀크를 붓습니다.',
+      '시럽은 고객 취향에 따라 조절하여 제공합니다.',
+    ],
+    tip: '<strong>덩어리 방지:</strong> 말차는 반드시 소량의 뜨거운 물로 먼저 개야 합니다. 체로 치면 더 좋아요.'
+  },
+  {
+    id: 5, category: 'cold', emoji: '🧊', name: '아이스 아메리카노',
+    desc: '진하게 추출하고 얼음 위에',
+    ingredients: [
+      { name: '에스프레소', amount: '2샷 (40ml)' },
+      { name: '정수 (찬 물)', amount: '160ml' },
+      { name: '얼음', amount: '컵 가득' },
+    ],
+    steps: [
+      '컵에 얼음을 가득 채웁니다.',
+      '찬 물 160ml를 먼저 붓습니다.',
+      '에스프레소 2샷을 추출합니다.',
+      '얼음 위로 에스프레소를 천천히 부어 층을 만듭니다.',
+    ],
+    tip: '<strong>희석 주의:</strong> 얼음이 녹으면 연해지므로 에스프레소는 2샷이 기본. 진하게 원하면 3샷 제안하세요.'
+  },
+  {
+    id: 6, category: 'cold', emoji: '🥤', name: '아이스 라떼',
+    desc: '차가운 우유와 에스프레소',
+    ingredients: [
+      { name: '에스프레소', amount: '2샷 (40ml)' },
+      { name: '우유', amount: '200ml' },
+      { name: '얼음', amount: '컵 가득' },
+    ],
+    steps: [
+      '컵에 얼음을 가득 채웁니다.',
+      '차가운 우유 200ml를 붓습니다.',
+      '에스프레소 2샷을 위에 천천히 붓습니다.',
+      '스트로우와 함께 제공합니다.',
+    ],
+    tip: '<strong>층 표현:</strong> 에스프레소를 스푼 뒷면을 타고 천천히 부으면 그라데이션 층을 만들 수 있어요.'
+  },
+  {
+    id: 7, category: 'cold', emoji: '🍦', name: '아이스 바닐라 라떼',
+    desc: '달콤한 바닐라 시럽이 들어간 라떼',
+    ingredients: [
+      { name: '에스프레소', amount: '2샷 (40ml)' },
+      { name: '바닐라 시럽', amount: '20ml' },
+      { name: '우유', amount: '180ml' },
+      { name: '얼음', amount: '컵 가득' },
+    ],
+    steps: [
+      '컵에 바닐라 시럽을 먼저 넣습니다.',
+      '얼음을 가득 채웁니다.',
+      '차가운 우유를 붓고 시럽이 섞이도록 가볍게 저어줍니다.',
+      '에스프레소를 위에 천천히 붓습니다.',
+    ],
+    tip: '<strong>당도 조절:</strong> 기본 20ml. 덜 달게 원하면 10ml, 더 달게 원하면 30ml로 안내하세요.'
+  },
+  {
+    id: 8, category: 'cold', emoji: '☕', name: '콜드브루',
+    desc: '12시간 냉침 커피 원액',
+    ingredients: [
+      { name: '콜드브루 원액', amount: '90ml' },
+      { name: '정수 (찬 물)', amount: '120ml' },
+      { name: '얼음', amount: '컵 가득' },
+    ],
+    steps: [
+      '컵에 얼음을 가득 채웁니다.',
+      '콜드브루 원액 90ml를 붓습니다.',
+      '찬 물 120ml를 추가합니다.',
+      '가볍게 저어 제공합니다. (시럽은 별도 요청 시)',
+    ],
+    tip: '<strong>원액 관리:</strong> 콜드브루 원액은 냉장 보관, 제조 후 3일 이내 소진. 항상 라벨에 날짜 기입!'
+  },
+  {
+    id: 9, category: 'tea', emoji: '🍵', name: '아이스 말차 라떼',
+    desc: '진한 말차에 우유를 더해',
+    ingredients: [
+      { name: '말차 파우더', amount: '10g' },
+      { name: '뜨거운 물', amount: '40ml' },
+      { name: '우유', amount: '180ml' },
+      { name: '시럽', amount: '15ml' },
+      { name: '얼음', amount: '컵 가득' },
+    ],
+    steps: [
+      '말차 파우더를 뜨거운 물 40ml로 잘 개어줍니다.',
+      '시럽을 넣고 말차와 잘 섞어줍니다.',
+      '컵에 얼음을 가득 채웁니다.',
+      '차가운 우유를 붓고 말차 페이스트를 위에 붓습니다.',
+    ],
+    tip: '<strong>말차 온도:</strong> 말차는 반드시 뜨거운 물로 개야 잘 섞입니다. 찬 우유와 바로 섞으면 덩어리가 생겨요.'
+  },
+  {
+    id: 10, category: 'tea', emoji: '🍋', name: '레몬 에이드',
+    desc: '상큼한 레몬과 탄산수',
+    ingredients: [
+      { name: '레몬 착즙', amount: '40ml' },
+      { name: '레몬 시럽', amount: '30ml' },
+      { name: '탄산수', amount: '200ml' },
+      { name: '얼음', amount: '컵 가득' },
+      { name: '레몬 슬라이스', amount: '1~2장' },
+    ],
+    steps: [
+      '컵에 얼음을 가득 채웁니다.',
+      '레몬 착즙과 레몬 시럽을 넣습니다.',
+      '탄산수를 천천히 부어줍니다 (탄산 유지를 위해 천천히).',
+      '레몬 슬라이스로 가니쉬하여 제공합니다.',
+    ],
+    tip: '<strong>탄산 유지:</strong> 탄산수는 마지막에 천천히 부어야 합니다. 젓지 말고 가볍게 한 번만 섞어주세요.'
+  },
+  {
+    id: 11, category: 'tea', emoji: '🫐', name: '블루베리 에이드',
+    desc: '달콤한 블루베리와 탄산수',
+    ingredients: [
+      { name: '블루베리 청', amount: '50ml' },
+      { name: '탄산수', amount: '200ml' },
+      { name: '얼음', amount: '컵 가득' },
+      { name: '블루베리 (생과)', amount: '5~6알' },
+    ],
+    steps: [
+      '컵 바닥에 블루베리 청을 먼저 넣습니다.',
+      '얼음을 가득 채웁니다.',
+      '탄산수를 천천히 붓습니다.',
+      '생 블루베리로 가니쉬하여 제공합니다.',
+    ],
+    tip: '<strong>색감 TIP:</strong> 블루베리 청이 바닥에 깔리면 예쁜 그라데이션이 됩니다. 스트로우로 저어 마시도록 안내하세요.'
+  },
+  {
+    id: 12, category: 'smoothie', emoji: '🍓', name: '딸기 스무디',
+    desc: '생딸기를 갈아 만든 부드러운 스무디',
+    ingredients: [
+      { name: '냉동 딸기', amount: '150g' },
+      { name: '우유', amount: '120ml' },
+      { name: '딸기 시럽', amount: '20ml' },
+      { name: '얼음', amount: '100g' },
+    ],
+    steps: [
+      '블렌더에 냉동 딸기, 우유, 시럽, 얼음을 넣습니다.',
+      '고속으로 30~40초 블렌딩합니다.',
+      '컵에 붓고 딸기 슬라이스나 민트로 가니쉬합니다.',
+      '즉시 제공합니다 (분리될 수 있음).',
+    ],
+    tip: '<strong>농도 조절:</strong> 너무 되면 우유 추가, 너무 묽으면 얼음 추가. 블렌딩 후 바로 제공해야 분리되지 않아요.'
+  },
+  {
+    id: 13, category: 'smoothie', emoji: '🥭', name: '망고 스무디',
+    desc: '열대 망고의 달콤하고 진한 맛',
+    ingredients: [
+      { name: '냉동 망고', amount: '150g' },
+      { name: '우유 or 코코넛밀크', amount: '120ml' },
+      { name: '망고 시럽', amount: '15ml' },
+      { name: '얼음', amount: '80g' },
+    ],
+    steps: [
+      '블렌더에 냉동 망고, 우유(또는 코코넛밀크), 시럽, 얼음 순서로 넣습니다.',
+      '고속으로 30~40초 블렌딩합니다.',
+      '질감이 부드럽고 균일한지 확인합니다.',
+      '컵에 담고 망고 조각으로 가니쉬하여 제공합니다.',
+    ],
+    tip: '<strong>코코넛 밀크:</strong> 코코넛 밀크로 대체하면 더 진하고 열대 느낌이 납니다. 고객에게 선택지를 제시해보세요.'
+  },
+  {
+    id: 14, category: 'smoothie', emoji: '🍌', name: '바나나 스무디',
+    desc: '고소하고 부드러운 바나나 스무디',
+    ingredients: [
+      { name: '바나나', amount: '1.5개 (약 150g)' },
+      { name: '우유', amount: '150ml' },
+      { name: '꿀', amount: '10ml' },
+      { name: '얼음', amount: '100g' },
+    ],
+    steps: [
+      '바나나를 적당히 잘라 블렌더에 넣습니다.',
+      '우유, 꿀, 얼음을 추가합니다.',
+      '고속으로 30초간 블렌딩합니다.',
+      '컵에 담고 바나나 슬라이스로 가니쉬합니다.',
+    ],
+    tip: '<strong>바나나 숙성도:</strong> 잘 익은 바나나일수록 단맛이 강해요. 갈변한 바나나는 냉동 보관 후 사용하면 더 달콤해요.'
+  },
+];
+
+function renderGrid(filter = 'all') {
+  const grid = document.getElementById('grid');
+  grid.innerHTML = '';
+  recipes.forEach(r => {
+    if (filter !== 'all' && r.category !== filter) return;
+    const card = document.createElement('div');
+    card.className = `card ${r.category}`;
+    card.innerHTML = `
+      <span class="card-emoji">${r.emoji}</span>
+      <div class="card-name">${r.name}</div>
+      <div class="card-desc">${r.desc}</div>
+      <span class="card-tag">${{hot:'핫',cold:'아이스',tea:'티·에이드',smoothie:'스무디'}[r.category]}</span>
+    `;
+    card.onclick = () => openPopup(r);
+    grid.appendChild(card);
+  });
+}
+
+function openPopup(r) {
+  document.getElementById('p-emoji').textContent = r.emoji;
+  document.getElementById('p-name').textContent = r.name;
+  document.getElementById('p-desc').textContent = r.desc;
+  
+  const ingList = document.getElementById('p-ingredients');
+  ingList.innerHTML = r.ingredients.map(i =>
+    `<li><span class="ing-name">${i.name}</span><span class="ing-amount">${i.amount}</span></li>`
+  ).join('');
+  
+  const stepsDiv = document.getElementById('p-steps');
+  stepsDiv.innerHTML = r.steps.map((s, i) =>
+    `<div class="step"><span class="step-num">${i+1}</span><span class="step-text">${s}</span></div>`
+  ).join('');
+  
+  document.getElementById('p-tip').innerHTML = r.tip;
+  
+  document.getElementById('overlay').classList.add('show');
+  document.body.style.overflow = 'hidden';
+}
+
+function closePopup(e) {
+  if (e && e.target !== document.getElementById('overlay')) return;
+  document.getElementById('overlay').classList.remove('show');
+  document.body.style.overflow = '';
+}
+
+function filterCategory(cat) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  event.target.classList.add('active');
+  renderGrid(cat);
+}
+
+renderGrid();
+</script>
+</body>
+</html>
